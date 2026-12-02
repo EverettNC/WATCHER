@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WATCHER // Drift Command</title>
+<style>
+  :root {
+    --obsidian: #0a0a0a;
+    --chamber: #101318;
+    --plate: #161a21;
+    --metallic: #2c2c2c;
+    --rule: #252b35;
+    --ink: #eef3f8;
+    --muted: #8896a8;
+    --tiffany: #0abab5;
+    --teal: #006d5b;
+    --orange: #ff4500;
+    --amber: #d97706;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse 75% 45% at 50% -8%, rgba(0, 109, 91, 0.22), transparent 65%),
+      radial-gradient(ellipse 45% 35% at 92% 95%, rgba(255, 69, 0, 0.07), transparent 60%),
+      var(--obsidian);
+    color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .intro-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: #0a0a0a;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    opacity: 1;
+    transition: opacity 0.8s ease;
+  }
+  .intro-veil.hidden { opacity: 0; pointer-events: none; }
+  .intro-frame {
+    position: relative;
+    width: min(920px, 100%);
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--metallic);
+    border-radius: 6px;
+    overflow: hidden;
+    background: #0a0a0a;
+  }
+  .intro-frame video,
+  .intro-frame img.hold-still {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .intro-frame img.hold-still {
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+  }
+  .intro-frame.holding img.hold-still {
+    opacity: 1;
+  }
+  .intro-sweep {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 54px;
+    z-index: 2;
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 6px 0;
+    background: rgba(10, 10, 10, 0.76);
+    border-top: 1px solid rgba(10, 186, 181, 0.32);
+    border-bottom: 1px solid rgba(10, 186, 181, 0.32);
+  }
+  .sweep-track {
+    display: inline-block;
+    padding-left: 100%;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--tiffany);
+    animation: sweep 22s linear infinite;
+  }
+  .sweep-track.warn { color: var(--orange); }
+  @keyframes sweep {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+  }
+  .intro-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 16px;
+    background: linear-gradient(transparent, rgba(10, 10, 10, 0.95));
+  }
+  .drift-banner {
+    overflow: hidden;
+    white-space: nowrap;
+    background: var(--chamber);
+    border-bottom: 1px solid var(--rule);
+    padding: 6px 0;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 28px;
+    background: rgba(10, 10, 10, 0.94);
+    border-bottom: 1px solid var(--metallic);
+  }
+  .crest-group { display: flex; align-items: center; gap: 13px; }
+  .crest-svg { width: 38px; height: 38px; flex-shrink: 0; }
+  .crest-ring { transform-origin: 32px 32px; animation: slow-turn 36s linear infinite; }
+  .crest-ring.paused { animation-play-state: paused; }
+  @keyframes slow-turn { to { transform: rotate(360deg); } }
+  .title-main { font-size: 14px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+  .title-main span { color: var(--tiffany); }
+  .port-tag { font-size: 11.5px; color: var(--tiffany); letter-spacing: 0.08em; }
+  .nav-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .nav-link {
+    text-decoration: none;
+    color: var(--muted);
+    background: var(--plate);
+    border: 1px solid var(--metallic);
+    border-radius: 4px;
+    padding: 6px 11px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .nav-link:hover, .nav-link.active { color: var(--tiffany); border-color: var(--tiffany); }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  select, button, input {
+    background: var(--plate);
+    color: var(--ink);
+    border: 1px solid var(--metallic);
+    border-radius: 4px;
+    padding: 7px 11px;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  button { cursor: pointer; font-weight: 600; }
+  button:hover { border-color: var(--tiffany); }
+  .btn-tiffany { border-color: rgba(10, 186, 181, 0.55); color: var(--tiffany); }
+  .btn-amber { border-color: rgba(217, 119, 6, 0.55); color: #fbbf24; }
+  .btn-orange { border-color: rgba(255, 69, 0, 0.6); color: var(--orange); }
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 28px 42px; display: flex; flex-direction: column; gap: 22px; }
+  .panel {
+    background: linear-gradient(180deg, rgba(22, 26, 33, 0.92) 0%, rgba(16, 19, 24, 0.96) 100%);
+    border: 1px solid var(--metallic);
+    border-radius: 6px;
+    padding: 22px;
+  }
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .kicker { font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tiffany); }
+  .heading { font-size: 14px; font-weight: 700; letter-spacing: 0.06em; margin-top: 3px; }
+  .meta { font-size: 11px; color: var(--muted); }
+
+  .fleet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 780px) { .fleet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 500px) { .fleet-grid { grid-template-columns: 1fr; } }
+  .node {
+    background: var(--obsidian);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 14px 16px;
+    min-height: 102px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .node.up { border-top: 2px solid var(--tiffany); }
+  .node.down { border-top: 2px solid var(--orange); }
+  .node-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .node-name { font-weight: 700; font-size: 13px; }
+  .badge { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; padding: 2px 7px; border-radius: 3px; }
+  .badge.up { color: var(--tiffany); background: rgba(0, 109, 91, 0.28); }
+  .badge.down { color: var(--orange); background: rgba(255, 69, 0, 0.15); }
+  .node-sub { font-size: 11px; color: var(--muted); margin-top: 10px; }
+
+  .readout {
+    background: var(--obsidian);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 15px;
+    max-height: 280px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #d6e0ec;
+  }
+  .mark-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .mark-bar input { flex: 1; min-width: 200px; }
+  .feedback { margin-top: 10px; font-size: 11.5px; color: var(--tiffany); min-height: 16px; }
+</style>
+</head>
+<body>
+  <div class="intro-veil" id="intro-veil">
+    <div class="intro-frame" id="intro-frame">
+      <video id="intro-video" src="/watcheranni1.mp4" poster="/watcher1.jpg" playsinline></video>
+      <img class="hold-still" src="/watcher1.jpg" alt="" />
+      <div class="intro-sweep">
+        <div class="sweep-track" id="intro-sweep-text">
+          DRIFT WATCH · TRACKING MODEL DRIFT, SOURCE DRIFT &amp; STALL GAPS ACROSS 127.0.0.1
+        </div>
+      </div>
+      <div class="intro-bar">
+        <span class="port-tag">127.0.0.1:6117 · 12s FULL-SCORE LOAD-IN</span>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-audio" onclick="toggleAudio()">Mute Audio</button>
+          <button class="btn-tiffany" onclick="closeIntro()">Enter Command</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="crest-group">
+      <svg class="crest-svg" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="gilt" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#e8c568" />
+            <stop offset="50%" stop-color="#0abab5" />
+            <stop offset="100%" stop-color="#006d5b" />
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="29" fill="#101318" stroke="url(#gilt)" stroke-width="1.4" />
+        <g id="gyro" class="crest-ring">
+          <circle cx="32" cy="32" r="23" fill="none" stroke="rgba(10, 186, 181, 0.45)" stroke-width="1" stroke-dasharray="4 3" />
+          <polygon points="32,5 35,8 32,11 29,8" fill="#d4af37" />
+          <polygon points="32,53 35,56 32,59 29,56" fill="#d4af37" />
+        </g>
+        <polygon points="32,19 42,32 32,45 22,32" fill="rgba(0, 109, 91, 0.25)" stroke="#0abab5" stroke-width="1.3" />
+      </svg>
+      <div>
+        <div class="title-main">WATCHER <span>//</span> DRIFT</div>
+        <div class="port-tag">127.0.0.1:6117</div>
+      </div>
+    </div>
+
+    <nav class="nav-links">
+      <a class="nav-link active" href="/">Command</a>
+      <a class="nav-link" href="/drift">Drift &amp; Gap</a>
+      <a class="nav-link" href="/anchor">Anchor</a>
+      <a class="nav-link" href="/ledger">Ledger</a>
+      <a class="nav-link" href="/fleet">7463 / 9099</a>
+    </nav>
+
+    <div class="controls">
+      <button onclick="replayIntro()">Intro</button>
+      <select id="poll" onchange="setRate()">
+        <option value="2000" selected>2s</option>
+        <option value="5000">5s</option>
+        <option value="10000">10s</option>
+      </select>
+      <button id="btn-pause" onclick="togglePause()">Pause</button>
+      <button class="btn-tiffany" onclick="refresh()">Sync</button>
+    </div>
+  </header>
+
+  <div class="drift-banner">
+    <div class="sweep-track" id="drift-sweep">
+      DRIFT MONITOR · CATCHING UNVERIFIED ASSUMPTIONS, STALE SOURCES &amp; RESPONSE DRIFT ACROSS THE FLEET
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="kicker">Loopback Fleet · 127.0.0.1</div>
+          <div class="heading" id="fleet-heading">Active Fleet</div>
+        </div>
+        <div class="meta" id="fleet-ts">—</div>
+      </div>
+      <div class="fleet-grid" id="fleet-grid"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="kicker">Port 6116 · NOW.txt</div>
+          <div class="heading">Time-Loss Meter</div>
+        </div>
+        <div class="meta" id="meter-meta">—</div>
+      </div>
+      <pre class="readout" id="meter-box">Reading meter state...</pre>
+      <div class="mark-bar">
+        <input id="mark-note" placeholder="Optional mark note..." />
+        <button class="btn-tiffany" onclick="sendMark('CORRECT')">CORRECT</button>
+        <button class="btn-amber" onclick="sendMark('RESTATE')">RESTATE</button>
+        <button class="btn-orange" onclick="sendMark('FALSE')">FALSE</button>
+      </div>
+      <div class="feedback" id="mark-fb"></div>
+    </section>
+  </main>
+
+<script>
+let paused = false;
+let timer = null;
+let holdTimer = null;
+let fadeTimer = null;
+let passCount = 0;
+
+function startIntroSequence() {
+  clearTimeout(holdTimer);
+  clearInterval(fadeTimer);
+  passCount = 0;
+  const v = document.getElementById('intro-video');
+  const frame = document.getElementById('intro-frame');
+  const veil = document.getElementById('intro-veil');
+  const btn = document.getElementById('btn-audio');
+
+  frame.classList.remove('holding');
+  veil.classList.remove('hidden');
+  v.currentTime = 0;
+  v.volume = 1.0;
+  v.muted = false;
+  btn.textContent = 'Mute Audio';
+
+  v.play().catch(() => {
+    v.muted = true;
+    btn.textContent = 'Unmute Audio';
+    v.play().catch(() => {});
+  });
+}
+
+document.getElementById('intro-video').addEventListener('ended', () => {
+  const v = document.getElementById('intro-video');
+  const frame = document.getElementById('intro-frame');
+  passCount += 1;
+  if (passCount === 1) {
+    // Hold final frame visually while looping the soundtrack for the full ~12s sequence
+    frame.classList.add('holding');
+    v.currentTime = 0;
+    v.play().catch(() => {});
+    fadeTimer = setInterval(() => {
+      if (v.volume > 0.08 && v.currentTime > 4.6) {
+        v.volume = Math.max(0, v.volume - 0.08);
+      }
+    }, 100);
+  } else {
+    closeIntro();
+  }
+});
+
+function closeIntro() {
+  clearTimeout(holdTimer);
+  clearInterval(fadeTimer);
+  const v = document.getElementById('intro-video');
+  v.pause();
+  v.volume = 1.0;
+  document.getElementById('intro-frame').classList.remove('holding');
+  document.getElementById('intro-veil').classList.add('hidden');
+}
+
+function replayIntro() {
+  startIntroSequence();
+}
+
+function toggleAudio() {
+  const v = document.getElementById('intro-video');
+  v.muted = !v.muted;
+  document.getElementById('btn-audio').textContent = v.muted ? 'Unmute Audio' : 'Mute Audio';
+}
+
+function setRate() {
+  if (timer) clearInterval(timer);
+  const ms = Number(document.getElementById('poll').value) || 2000;
+  timer = setInterval(() => { if (!paused) refresh(); }, ms);
+}
+
+function togglePause() {
+  paused = !paused;
+  document.getElementById('gyro').classList.toggle('paused', paused);
+  document.getElementById('btn-pause').textContent = paused ? 'Resume' : 'Pause';
+  if (!paused) refresh();
+}
+
+function esc(v) {
+  return String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function refresh() {
+  try {
+    const res = await fetch('/status');
+    const data = await res.json();
+    const fl = data.fleet || { up: 0, total: 0, services: [] };
+    const downNodes = (fl.services || []).filter(s => !s.tcp_open).map(s => `${s.name}:${s.port}`);
+    const m = data.meter || {};
+    const meterLive = Boolean(m.live_state);
+
+    const sweep = document.getElementById('drift-sweep');
+    const introSweep = document.getElementById('intro-sweep-text');
+    if (downNodes.length > 0 || !meterLive) {
+      const msg = `DRIFT RISK · OFFLINE NODES: ${downNodes.join(', ') || 'none'} · METER 6116: ${meterLive ? 'LIVE' : 'OFFLINE'} · CHECK ACTUAL SOURCE`;
+      sweep.textContent = msg;
+      introSweep.textContent = msg;
+      sweep.classList.add('warn');
+      introSweep.classList.add('warn');
+    } else {
+      const msg = `DRIFT WATCH · ${fl.up}/${fl.total} LOOPBACK NODES RESPONDING · METER 6116 LIVE · GROUNDED IN ACTUAL STATE`;
+      sweep.textContent = msg;
+      introSweep.textContent = msg;
+      sweep.classList.remove('warn');
+      introSweep.classList.remove('warn');
+    }
+
+    document.getElementById('fleet-heading').textContent = `Active Fleet · ${fl.up}/${fl.total} Online`;
+    document.getElementById('fleet-ts').textContent = (fl.ts || '').replace('T', ' ').slice(0, 19) || '—';
+
+    document.getElementById('fleet-grid').innerHTML = (fl.services || []).map(s => `
+      <div class="node ${s.tcp_open ? 'up' : 'down'}">
+        <div class="node-top">
+          <span class="node-name">${esc(s.name)}</span>
+          <span class="badge ${s.tcp_open ? 'up' : 'down'}">${s.tcp_open ? 'UP' : 'DOWN'}</span>
+        </div>
+        <div class="node-sub">127.0.0.1:${s.port} · HTTP ${s.http_status ?? '—'} · ${s.latency_ms ?? '—'}ms<br/>${esc(s.error || 'loopback ok')}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('meter-meta').textContent = meterLive ? '127.0.0.1:6116/state' : (m.http_error || 'NOW.txt only');
+    const txt = (m.live_state && m.live_state.now_text) ? m.live_state.now_text : (m.now_excerpt || 'No NOW.txt state.');
+    document.getElementById('meter-box').textContent = txt;
+  } catch (err) {
+    document.getElementById('drift-sweep').textContent = 'DRIFT WATCH · TELEMETRY ERROR: ' + err;
+  }
+}
+
+async function sendMark(kind) {
+  const note = document.getElementById('mark-note').value;
+  const res = await fetch('/mark', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind, note })
+  });
+  const out = await res.json();
+  document.getElementById('mark-fb').textContent = out.ok
+    ? `${kind} logged (6116 delivered: ${out.result.delivered_to_meter})`
+    : `Error: ${out.error}`;
+  document.getElementById('mark-note').value = '';
+  refresh();
+}
+
+startIntroSequence();
+refresh();
+setRate();
+</script>
+</body>
+</html>

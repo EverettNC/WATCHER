@@ -1,0 +1,16 @@
+{
+  "updated_at": "2026-12-02T00:48:20.681853+00:00",
+  "verified_file_sha256": {
+    "watcher.py": "ad271f521843b85f41f95d2f8029ccceecfcf86c6079cd345c5ce39396951916"
+  },
+  "protected_residents": [
+    "AlphaVox",
+    "Smooches"
+  ],
+  "exercised": [
+    "once,drift,anchor CLI"
+  ],
+  "not_exercised": [
+    "live 6116 meter daemon,multi-minute turn soak"
+  ]
+}

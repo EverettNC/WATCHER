@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WATCHER // Ledger</title>
+<style>
+  :root {
+    --obsidian: #0a0a0a; --plate: #161a21; --metallic: #2c2c2c; --rule: #252b35;
+    --ink: #eef3f8; --muted: #8896a8; --tiffany: #0abab5; --orange: #ff4500;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: radial-gradient(ellipse 75% 45% at 50% -8%, rgba(0, 109, 91, 0.22), transparent 65%), var(--obsidian);
+    color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px;
+  }
+  .topbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+    padding: 14px 28px; background: rgba(10, 10, 10, 0.94); border-bottom: 1px solid var(--metallic);
+  }
+  .title-main { font-size: 14px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+  .title-main span { color: var(--tiffany); }
+  .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .nav-link {
+    text-decoration: none; color: var(--muted); background: var(--plate); border: 1px solid var(--metallic);
+    border-radius: 4px; padding: 6px 11px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .nav-link:hover, .nav-link.active { color: var(--tiffany); border-color: var(--tiffany); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 26px 28px 42px; }
+  .panel {
+    background: linear-gradient(180deg, rgba(22, 26, 33, 0.92) 0%, rgba(16, 19, 24, 0.96) 100%);
+    border: 1px solid var(--metallic); border-radius: 6px; padding: 22px;
+  }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  select {
+    background: var(--obsidian); color: var(--ink); border: 1px solid var(--metallic);
+    border-radius: 4px; padding: 7px 11px; font-family: inherit; font-size: 12px;
+  }
+  .feed { background: var(--obsidian); border: 1px solid var(--rule); border-radius: 5px; max-height: 480px; overflow-y: auto; }
+  .row { padding: 9px 12px; border-bottom: 1px solid var(--rule); display: flex; gap: 10px; align-items: baseline; font-size: 11.5px; }
+  .row:last-child { border-bottom: none; }
+  .ev { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--tiffany); flex-shrink: 0; }
+  .ev.warn { color: var(--orange); }
+  .ts { color: var(--muted); flex-shrink: 0; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title-main">WATCHER <span>//</span> EVIDENCE LEDGER</div>
+    <nav class="nav-links">
+      <a class="nav-link" href="/">Command</a>
+      <a class="nav-link" href="/drift">Drift &amp; Gap</a>
+      <a class="nav-link" href="/anchor">Anchor</a>
+      <a class="nav-link active" href="/ledger">Ledger</a>
+      <a class="nav-link" href="/fleet">7463 / 9099</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <section class="panel">
+      <div class="bar">
+        <span id="path-label" style="color:var(--muted);font-size:11.5px;">Loading ledger path...</span>
+        <select id="filter" onchange="render()">
+          <option value="ALL">All events</option>
+          <option value="mark">Marks</option>
+          <option value="drift">Drift</option>
+          <option value="gap">Gaps</option>
+          <option value="fleet_check">Fleet checks</option>
+          <option value="anchor">Anchors</option>
+        </select>
+      </div>
+      <div class="feed" id="feed"></div>
+    </section>
+  </main>
+<script>
+let entries = [];
+function esc(v) { return String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function load() {
+  const [sRes, lRes] = await Promise.all([fetch('/status'), fetch('/api/ledger')]);
+  const st = await sRes.json();
+  const lg = await lRes.json();
+  document.getElementById('path-label').textContent = `Ledger: ${st.ledger_path || '—'}`;
+  entries = (lg.entries || []).slice().reverse();
+  render();
+}
+function render() {
+  const f = document.getElementById('filter').value;
+  const rows = entries.filter(e => f === 'ALL' || e.event === f);
+  document.getElementById('feed').innerHTML = rows.length ? rows.map(e => {
+    const ev = e.event || 'event';
+    const warn = ev === 'drift' || ev === 'mark' || ev === 'gap';
+    const msg = e.one_sentence || e.one_line ||
+      (e.kind ? `${e.kind}${e.note ? ' — ' + e.note : ''} (6116:${e.delivered_to_meter})` : JSON.stringify(e));
+    return `<div class="row"><span class="ev ${warn ? 'warn' : ''}">${esc(ev)}</span><span class="ts">${esc((e.ts || '').slice(0, 19))}</span><span>${esc(msg)}</span></div>`;
+  }).join('') : '<div class="row"><span class="ts">No matching entries.</span></div>';
+}
+load();
+setInterval(load, 4000);
+</script>
+</body>
+</html>

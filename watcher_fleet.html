@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WATCHER // 7463 &amp; 9099</title>
+<style>
+  :root {
+    --obsidian: #0a0a0a; --plate: #161a21; --metallic: #2c2c2c; --rule: #252b35;
+    --ink: #eef3f8; --muted: #8896a8; --tiffany: #0abab5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: radial-gradient(ellipse 75% 45% at 50% -8%, rgba(0, 109, 91, 0.22), transparent 65%), var(--obsidian);
+    color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px;
+  }
+  .topbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+    padding: 14px 28px; background: rgba(10, 10, 10, 0.94); border-bottom: 1px solid var(--metallic);
+  }
+  .title-main { font-size: 14px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+  .title-main span { color: var(--tiffany); }
+  .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .nav-link {
+    text-decoration: none; color: var(--muted); background: var(--plate); border: 1px solid var(--metallic);
+    border-radius: 4px; padding: 6px 11px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .nav-link:hover, .nav-link.active { color: var(--tiffany); border-color: var(--tiffany); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 26px 28px 42px; display: flex; flex-direction: column; gap: 20px; }
+  .panel {
+    background: linear-gradient(180deg, rgba(22, 26, 33, 0.92) 0%, rgba(16, 19, 24, 0.96) 100%);
+    border: 1px solid var(--metallic); border-radius: 6px; padding: 22px;
+  }
+  .kicker { font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tiffany); margin-bottom: 6px; }
+  .desc { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+  button {
+    background: var(--obsidian); color: var(--tiffany); border: 1px solid rgba(10, 186, 181, 0.55);
+    border-radius: 4px; padding: 7px 11px; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  pre {
+    margin: 0; background: var(--obsidian); border: 1px solid var(--rule); border-radius: 5px;
+    padding: 14px; overflow: auto; max-height: 320px; color: #d6e0ec; white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title-main">WATCHER <span>//</span> 7463 &amp; 9099</div>
+    <nav class="nav-links">
+      <a class="nav-link" href="/">Command</a>
+      <a class="nav-link" href="/drift">Drift &amp; Gap</a>
+      <a class="nav-link" href="/anchor">Anchor</a>
+      <a class="nav-link" href="/ledger">Ledger</a>
+      <a class="nav-link active" href="/fleet">7463 / 9099</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <section class="panel">
+      <div class="kicker">Port 7463 · INJECTION ATLAS</div>
+      <div class="desc">Ring 3 Gyroscope · Four axes (8 each): INT (Why), TEC (How), UTL (With), EVN (Past).</div>
+      <button onclick="probe(7463)">Probe 7463</button>
+    </section>
+    <section class="panel">
+      <div class="kicker">Port 9099 · ALGM</div>
+      <div class="desc">Names the door an AI request goes through, what that model can do there, and where the words go.</div>
+      <button onclick="probe(9099)">Probe 9099</button>
+    </section>
+    <section class="panel">
+      <div class="kicker">Live Loopback Probe Output</div>
+      <pre id="out">Click Probe 7463 or Probe 9099.</pre>
+    </section>
+  </main>
+<script>
+async function probe(port) {
+  document.getElementById('out').textContent = `Probing 127.0.0.1:${port}...`;
+  const res = await fetch(`/api/fleet-detail?port=${port}`);
+  const data = await res.json();
+  document.getElementById('out').textContent = JSON.stringify(data.probe, null, 2);
+}
+</script>
+</body>
+</html>

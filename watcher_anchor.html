@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WATCHER // Anchor &amp; Guards</title>
+<style>
+  :root {
+    --obsidian: #0a0a0a;
+    --plate: #161a21;
+    --metallic: #2c2c2c;
+    --rule: #252b35;
+    --ink: #eef3f8;
+    --muted: #8896a8;
+    --tiffany: #0abab5;
+    --teal: #006d5b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(ellipse 75% 45% at 50% -8%, rgba(0, 109, 91, 0.22), transparent 65%), var(--obsidian);
+    color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .topbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+    padding: 14px 28px; background: rgba(10, 10, 10, 0.94); border-bottom: 1px solid var(--metallic);
+  }
+  .title-main { font-size: 14px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+  .title-main span { color: var(--tiffany); }
+  .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .nav-link {
+    text-decoration: none; color: var(--muted); background: var(--plate); border: 1px solid var(--metallic);
+    border-radius: 4px; padding: 6px 11px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .nav-link:hover, .nav-link.active { color: var(--tiffany); border-color: var(--tiffany); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 28px 42px; }
+  .panel {
+    background: linear-gradient(180deg, rgba(22, 26, 33, 0.92) 0%, rgba(16, 19, 24, 0.96) 100%);
+    border: 1px solid var(--metallic); border-radius: 6px; padding: 22px;
+  }
+  .kicker { font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tiffany); margin-bottom: 12px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .badge {
+    padding: 4px 10px; border-radius: 3px; background: rgba(0, 109, 91, 0.25);
+    border: 1px solid rgba(10, 186, 181, 0.35); color: var(--tiffany); font-size: 11px; font-weight: 700;
+  }
+  pre {
+    margin: 0; background: var(--obsidian); border: 1px solid var(--rule); border-radius: 5px;
+    padding: 14px; overflow: auto; max-height: 360px; color: #d6e0ec; white-space: pre-wrap;
+  }
+  button {
+    margin-top: 14px; background: var(--plate); color: var(--tiffany); border: 1px solid rgba(10, 186, 181, 0.55);
+    border-radius: 4px; padding: 8px 12px; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .fb { margin-top: 10px; font-size: 12px; color: var(--tiffany); }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title-main">WATCHER <span>//</span> ANCHOR &amp; GUARDS</div>
+    <nav class="nav-links">
+      <a class="nav-link" href="/">Command</a>
+      <a class="nav-link" href="/drift">Drift &amp; Gap</a>
+      <a class="nav-link active" href="/anchor">Anchor</a>
+      <a class="nav-link" href="/ledger">Ledger</a>
+      <a class="nav-link" href="/fleet">7463 / 9099</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <section class="panel">
+      <div class="kicker">Protected Residents &amp; SHA-256 Anchor</div>
+      <div class="badges" id="badges"></div>
+      <pre id="anchor-box">Loading anchor...</pre>
+      <button onclick="freeze()">Freeze Root Anchor</button>
+      <div class="fb" id="fb"></div>
+    </section>
+  </main>
+<script>
+async function loadAnchor() {
+  const res = await fetch('/status');
+  const data = await res.json();
+  const anc = data.anchor || {};
+  const list = anc.protected_residents || ['AlphaVox', 'Smooches'];
+  document.getElementById('badges').innerHTML = list.map(x => `<span class="badge">PROTECTED · ${x}</span>`).join('');
+  document.getElementById('anchor-box').textContent = JSON.stringify(anc, null, 2);
+}
+async function freeze() {
+  const res = await fetch('/anchor', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      files: ['watcher.py', 'watcher_ui.html', 'watcher_drift.html', 'watcher_anchor.html', 'watcher_ledger.html', 'watcher_fleet.html'],
+      protected: ['AlphaVox', 'Smooches'],
+      exercised: ['6116 meter', '6117 routes', 'drift/gap/anchor/ledger/fleet pages'],
+      not_exercised: ['sustained multi-minute turn soak']
+    })
+  });
+  const out = await res.json();
+  document.getElementById('fb').textContent = out.ok ? `Anchor updated: ${out.result.updated_at}` : `Error: ${out.error}`;
+  loadAnchor();
+}
+loadAnchor();
+</script>
+</body>
+</html>
